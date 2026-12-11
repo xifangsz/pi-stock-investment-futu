@@ -264,23 +264,41 @@ just brief                # 现在生成一份今日简报
 | | `just review NVDA` | 不进界面跑一次投委会，出 PDF、通知、播报 |
 | 自主运行 | `just schedule install` / `status` / `uninstall` / `run` | 安装 / 查看 / 卸载定时任务，或手动跑一次收盘后任务 |
 | | `just watch` | 检查决议台账，触发了才开会；`--dry-run` 只看不做 |
+| | `just futu-watch` | Futu OpenD 实时推送盯盘（0 Token，触发台账价格条件时唤醒复查） |
 | | `just brief` | 生成今日简报 |
 | | `just dashboard` | 打开自主运行看板 |
 | | `just menubar install` / `uninstall` | 菜单栏图标（需要 SwiftBar） |
 | 专家 | `just pi-ta` · `pi-fa` · `pi-na` · `pi-mc` · `pi-se` · `pi-rm` · `pi-red` · `pi-bt` | 单独找技术 / 基本面 / 新闻 / 宏观 / 情绪 / 风险 / 反方 / 策略验证，不经过 PM |
 | 数据 | `just data` / `just data all` / `just data NVDA` | 更新日线：跟踪中的代码 / 全部 / 指定代码 |
+| | `just sync-futu` | 从 Futu OpenD 同步实盘持仓与基金资产到 `portfolio.json`（支持 `--normalize 100000`） |
 | | `just options-volume` | 期权成交量历史（可选，Massive） |
 | 维护 | `just doctor` | 检查环境，缺什么、怎么装 |
 | | `just test` | 测试和类型检查 |
 | | `just pdf` | 把 Markdown 做成专业 PDF |
 | | `just pi-run` | 直接运行 pi（其他命令都通过它） |
 
+## Futu OpenD 集成（可选）
+
+为富途证券用户提供**只读**行情、实盘持仓同步（含股票、期权与基金资产）及 0 Token 实时推送盯盘。未安装 `futu-api` 或未开启 OpenD 时自动静默回退至默认 Yahoo / Binance 数据源，100% 向后兼容。
+
+```bash
+pip install -e ".[futu]"          # 安装可选依赖 futu-api
+just doctor                       # 检查 OpenD 连通性、各市场行情权限与 7 天历史 K 线配额
+just sync-futu                    # 同步实盘持仓、现金与基金资产到 portfolio.json
+just sync-futu --normalize 100000 # 隐私脱敏：按比例缩放至 $100,000（保持仓位权重不变）
+just futu-watch                   # 0 Token 实时报价推送盯盘，触及台账条件自动唤醒复查
+```
+
+详细配置、配额省流、港股整手（`lot_size`）风控约束与外部资产合并说明见 [docs/futu-opend-setup.md](docs/futu-opend-setup.md)。
+
 ## 文件和目录
 
 | 位置 | 内容 | 进 git 吗 |
 |---|---|---|
 | `ticker.json` | 你的自选（用 `/ticker` 管理） | 否 |
-| `portfolio.json` | 你的账户和持仓，手工维护（格式见 `portfolio.example.json`）；没有就按空仓 | 否 |
+| `portfolio.json` | 你的账户和持仓（手工维护，或通过 `just sync-futu` / `/sync` 从 Futu OpenD 自动同步）；没有就按空仓 | 否 |
+| `external_assets.json` | 可选的外部资产补充（银行现金、冷钱包等，格式见 `external_assets.example.json`），同步时自动合并 | 否 |
+| `.cache/` | Futu OpenD 能力探测、并发短时 RPC 缓存与盯盘冷却记录 | 否 |
 | `.env` | API key | 否 |
 | `data/` | 日线数据库（10 年、只存已收盘 K 线，缺的自动补）；`just data` / `just data all` / `just data AMD TSLA` 手动更新 | 否 |
 | `data/iv/`、`data/options-volume/` | 隐含波动率和期权成交量历史（用 Massive 时才有；`just options-volume` 补齐） | 否 |
